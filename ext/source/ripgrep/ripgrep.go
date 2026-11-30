@@ -132,6 +132,18 @@ func (*source) CompletePosition(_ context.Context, _ sdk.Host, c *cmp.Context) i
 	return prefixStart(c.Input)
 }
 
+// GatherStream emits the result of Gather once. As a StreamSource, the
+// source is not dropped from the completion when rg takes longer than
+// hideTimeout (a large project, a cold cache): the words are added to the
+// menu when they arrive.
+func (s *source) GatherStream(ctx context.Context, h sdk.Host, c *cmp.Context, emit func(cmp.Gathered) error) error {
+	g, err := s.Gather(ctx, h, c)
+	if err != nil {
+		return err
+	}
+	return emit(g)
+}
+
 func (s *source) Gather(ctx context.Context, h sdk.Host, c *cmp.Context) (cmp.Gathered, error) {
 	start := prefixStart(c.Input)
 	if start < 0 {
@@ -385,6 +397,7 @@ func around(path string, line, n int) ([]string, error) {
 
 var (
 	_ cmp.Source             = (*source)(nil)
+	_ cmp.StreamSource       = (*source)(nil)
 	_ cmp.CompletePositioner = (*source)(nil)
 	_ cmp.Previewer          = (*source)(nil)
 )
